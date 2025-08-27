@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Email {
+  id             String              @id @default(cuid())
+  subject        String
+  from           String
+  date           DateTime
+  status         EmailStatus         @default(PENDING)
+  classification EmailClassification @default(UNCLASSIFIED)
+  body           String
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  
+  // Relations
+  extractions    EmailExtraction[]
+}
+
+enum EmailStatus {
+  PENDING
+  PROCESSED
+  REJECTED
+}
+
+enum EmailClassification {
+  NEW_BOOKING_REQUEST
+  BOOKING_AMENDMENT
+  BOOKING_CANCELLATION
+  TRACKING_INQUIRY
+  UNCLASSIFIED
+}
+
+enum FieldType {
+  TEXT
+  EMAIL
+  DATE
+  NUMBER
+  SELECT
+  TEXTAREA
+}
+
+model ExtractionField {
+  id             String              @id @default(cuid())
+  classification EmailClassification
+  fieldName      String              // e.g., "booking_number", "customer_name"
+  fieldLabel     String              // e.g., "Booking Number", "Customer Name"
+  fieldType      FieldType           @default(TEXT)
+  isRequired     Boolean             @default(false)
+  options        String?             // JSON string for SELECT type options
+  placeholder    String?
+  validationRule String?             // Regex or validation rule
+  displayOrder   Int                 @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  
+  // Relations
+  extractions    EmailExtractionData[]
+  
+  @@unique([classification, fieldName])
+}
+
+model EmailExtraction {
+  id        String   @id @default(cuid())
+  emailId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  email Email                 @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  data  EmailExtractionData[]
+}
+
+model EmailExtractionData {
+  id                String @id @default(cuid())
+  emailExtractionId String
+  extractionFieldId String
+  value             String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Relations
+  emailExtraction EmailExtraction @relation(fields: [emailExtractionId], references: [id], onDelete: Cascade)
+  field          ExtractionField @relation(fields: [extractionFieldId], references: [id], onDelete: Cascade)
+  
+  @@unique([emailExtractionId, extractionFieldId])
+}

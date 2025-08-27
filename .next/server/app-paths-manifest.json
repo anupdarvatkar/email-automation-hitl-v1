@@ -1,0 +1,4 @@
+{
+  "/inbox/page": "app/inbox/page.js",
+  "/inbox/[id]/page": "app/inbox/[id]/page.js"
+}
